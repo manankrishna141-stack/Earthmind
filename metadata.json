@@ -1,0 +1,6 @@
+{
+  "name": "EarthMind",
+  "description": "AI-powered multilingual agricultural assistant designed for Indian farmers with voice input, image analysis, and simple explanations.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

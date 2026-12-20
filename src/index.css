@@ -1,0 +1,235 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", "Noto Sans Devanagari", "Noto Nastaliq Urdu", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Oriya", system-ui, sans-serif;
+  --font-sans: "DM Sans", "Noto Sans Devanagari", "Noto Nastaliq Urdu", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Gujarati", "Noto Sans Gurmukhi", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Oriya", system-ui, sans-serif;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+    font-family: var(--font-sans);
+    background-color: #f6faf5;
+    color: #1a241b;
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  [dir="rtl"] {
+    line-height: 1.75;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Purposeful, lightweight EarthMind animations */
+@keyframes em-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes em-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes em-drawer-in-ltr {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes em-drawer-in-rtl {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes em-msg-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes em-mic-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(155, 44, 44, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(155, 44, 44, 0);
+  }
+}
+
+@keyframes em-dot-pulse {
+  0%, 80%, 100% {
+    opacity: 0.3;
+    transform: scale(0.85);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.em-fade-in {
+  animation: em-fade-in 180ms ease-out both;
+}
+
+.em-modal-in {
+  animation: em-modal-in 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.em-drawer-in {
+  animation: em-drawer-in-ltr 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+[dir="rtl"] .em-drawer-in {
+  animation-name: em-drawer-in-rtl;
+}
+
+.em-msg-in {
+  animation: em-msg-in 210ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.em-mic-active {
+  animation: em-mic-pulse 1.8s ease-in-out infinite;
+}
+
+.em-dot {
+  animation: em-dot-pulse 1.3s ease-in-out infinite;
+}
+
+.em-dot:nth-child(2) {
+  animation-delay: 160ms;
+}
+
+.em-dot:nth-child(3) {
+  animation-delay: 320ms;
+}
+
+.em-press {
+  transition: transform 120ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
+}
+
+.em-press:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+/* Animated weather SVG micro-motion (compositor-only transform/opacity) */
+@keyframes em-sun-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes em-cloud-drift {
+  0%, 100% {
+    transform: translateX(0px);
+  }
+  50% {
+    transform: translateX(2.5px);
+  }
+}
+
+@keyframes em-rain-fall {
+  0% {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+
+@keyframes em-mist-pulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: translateX(-1px);
+  }
+  50% {
+    opacity: 0.95;
+    transform: translateX(1.5px);
+  }
+}
+
+@keyframes em-flash-pulse {
+  0%, 72%, 100% {
+    opacity: 0.35;
+    transform: scale(0.95);
+  }
+  80%, 88% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.em-wx-sun {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: em-sun-spin 22s linear infinite;
+}
+
+.em-wx-cloud {
+  animation: em-cloud-drift 4.2s ease-in-out infinite;
+}
+
+.em-wx-rain-1 {
+  animation: em-rain-fall 1.25s linear infinite;
+}
+
+.em-wx-rain-2 {
+  animation: em-rain-fall 1.25s linear 0.42s infinite;
+}
+
+.em-wx-rain-3 {
+  animation: em-rain-fall 1.25s linear 0.84s infinite;
+}
+
+.em-wx-mist {
+  animation: em-mist-pulse 3.2s ease-in-out infinite;
+}
+
+.em-wx-flash {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: em-flash-pulse 2.6s ease-in-out infinite;
+}

@@ -1,0 +1,282 @@
+{
+  "entities": {
+    "FarmerProfile": {
+      "title": "FarmerProfile",
+      "description": "Private farming profile owned by a single authenticated farmer.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the farmer",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Farmer display name",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "description": "Selected interface language code",
+          "maxLength": 32,
+          "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$"
+        },
+        "state": {
+          "type": "string",
+          "description": "Indian state or region",
+          "maxLength": 80
+        },
+        "district": {
+          "type": "string",
+          "description": "District name",
+          "maxLength": 80
+        },
+        "village": {
+          "type": "string",
+          "description": "Village or local area",
+          "maxLength": 100
+        },
+        "mainCrops": {
+          "type": "string",
+          "description": "Main crops grown (comma-separated)",
+          "maxLength": 300
+        },
+        "otherCrops": {
+          "type": "string",
+          "description": "Other secondary crops",
+          "maxLength": 200
+        },
+        "landArea": {
+          "type": "string",
+          "description": "Approximate farming land area",
+          "maxLength": 32
+        },
+        "landUnit": {
+          "type": "string",
+          "description": "Unit for farming land area",
+          "enum": ["acre", "hectare", "bigha", "guntha", "kanal", "katha", "other", "unknown"]
+        },
+        "irrigationMethod": {
+          "type": "string",
+          "description": "Primary irrigation method",
+          "enum": ["rainfed", "canal", "borewell", "well", "drip", "other", "unknown"]
+        },
+        "soilType": {
+          "type": "string",
+          "description": "Soil type if known",
+          "enum": ["sandy", "clay", "loamy", "black", "alluvial", "unknown"]
+        },
+        "experience": {
+          "type": "string",
+          "description": "Optional farming experience",
+          "maxLength": 60
+        },
+        "seasonStage": {
+          "type": "string",
+          "description": "Optional current season or crop stage",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update"
+        }
+      },
+      "required": ["uid", "name", "preferredLanguage", "landUnit", "irrigationMethod", "soilType", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "A chat session belonging to a farmer.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$"
+        },
+        "messageCount": {
+          "type": "integer",
+          "description": "Number of messages in conversation"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "title", "language", "messageCount", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Single message inside a farmer's conversation.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-z]{2,3}(-[A-Za-z]{2,4})?$"
+        },
+        "hasImage": {
+          "type": "boolean"
+        },
+        "imageLabel": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "technicalTerms": {
+          "type": "array",
+          "description": "Up to 8 simple technical term explanations"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "ownerId", "role", "text", "language", "hasImage", "technicalTerms", "createdAt"]
+    },
+    "UsageRecord": {
+      "title": "UsageRecord",
+      "description": "Individual AI usage consumption and reset schedule owned by a single authenticated farmer.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountType": {
+          "type": "string",
+          "enum": ["standard", "extended"]
+        },
+        "totalLimit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100000
+        },
+        "used": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "remaining": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "period": {
+          "type": "string",
+          "enum": ["daily", "weekly", "monthly"]
+        },
+        "lastResetAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "nextResetAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "accountType", "totalLimit", "used", "remaining", "period", "lastResetAt", "nextResetAt", "updatedAt"]
+    },
+    "UsageEvent": {
+      "title": "UsageEvent",
+      "description": "Immutable idempotency receipt preventing double-counting on retried AI requests.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "requestType": {
+          "type": "string",
+          "enum": ["text", "voice", "image"]
+        },
+        "periodStartAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "uid", "requestType", "periodStartAt", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/farmers/{farmerId}": {
+      "schema": { "$ref": "#/entities/FarmerProfile" },
+      "description": "Private farmer profile documents keyed by Auth UID."
+    },
+    "/farmers/{farmerId}/conversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "Private conversation threads belonging to a farmer."
+    },
+    "/farmers/{farmerId}/conversations/{conversationId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside a farmer's conversation thread (images are never stored as base64)."
+    },
+    "/farmers/{farmerId}/usage/{usageDocId}": {
+      "schema": { "$ref": "#/entities/UsageRecord" },
+      "description": "Private AI usage allowance and consumption document (canonical doc id: current)."
+    },
+    "/farmers/{farmerId}/usageEvents/{requestId}": {
+      "schema": { "$ref": "#/entities/UsageEvent" },
+      "description": "Immutable idempotency receipts for completed AI requests."
+    }
+  }
+}

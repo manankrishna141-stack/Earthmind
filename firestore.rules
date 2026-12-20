@@ -1,0 +1,320 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLang(lang) {
+      return lang is string && lang.size() >= 2 && lang.size() <= 32 && lang.matches('^[a-z]{2,3}(-[A-Za-z]{2,4})?$');
+    }
+
+    function isOptionalBoundedString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidLandUnit(unit) {
+      return unit in ['acre', 'hectare', 'bigha', 'guntha', 'kanal', 'katha', 'other', 'unknown'];
+    }
+
+    function isValidIrrigation(method) {
+      return method in ['rainfed', 'canal', 'borewell', 'well', 'drip', 'other', 'unknown'];
+    }
+
+    function isValidSoil(soil) {
+      return soil in ['sandy', 'clay', 'loamy', 'black', 'alluvial', 'unknown'];
+    }
+
+    function isValidTechnicalTermList(terms) {
+      return terms is list
+        && terms.size() <= 8
+        && (
+          terms.size() == 0
+          || (
+            terms[0] is map
+            && terms[0].keys().hasAll(['term', 'simpleMeaning'])
+            && terms[0].keys().hasOnly(['term', 'simpleMeaning'])
+            && terms[0].term is string && terms[0].term.size() >= 1 && terms[0].term.size() <= 100
+            && terms[0].simpleMeaning is string && terms[0].simpleMeaning.size() >= 1 && terms[0].simpleMeaning.size() <= 600
+          )
+        );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidFarmerProfile(data, farmerId) {
+      return data.keys().hasAll([
+          'uid', 'name', 'preferredLanguage', 'landUnit', 'irrigationMethod', 'soilType', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'preferredLanguage', 'state', 'district', 'village',
+          'mainCrops', 'otherCrops', 'landArea', 'landUnit', 'irrigationMethod',
+          'soilType', 'experience', 'seasonStage', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid == request.auth.uid
+        && data.uid == farmerId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && isValidLang(data.preferredLanguage)
+        && isOptionalBoundedString(data, 'state', 80)
+        && isOptionalBoundedString(data, 'district', 80)
+        && isOptionalBoundedString(data, 'village', 100)
+        && isOptionalBoundedString(data, 'mainCrops', 300)
+        && isOptionalBoundedString(data, 'otherCrops', 200)
+        && isOptionalBoundedString(data, 'landArea', 32)
+        && data.landUnit is string && isValidLandUnit(data.landUnit)
+        && data.irrigationMethod is string && isValidIrrigation(data.irrigationMethod)
+        && data.soilType is string && isValidSoil(data.soilType)
+        && isOptionalBoundedString(data, 'experience', 60)
+        && isOptionalBoundedString(data, 'seasonStage', 80)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConversation(data, farmerId, conversationId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'language', 'messageCount', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'language', 'messageCount', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == conversationId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == farmerId && isValidId(data.ownerId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && isValidLang(data.language)
+        && data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, farmerId, messageId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'role', 'text', 'language', 'hasImage', 'technicalTerms', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'role', 'text', 'language', 'hasImage', 'imageLabel', 'technicalTerms', 'createdAt'
+        ])
+        && data.id is string && data.id == messageId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid && data.ownerId == farmerId && isValidId(data.ownerId)
+        && data.role is string && data.role in ['user', 'assistant']
+        && data.text is string && data.text.size() >= 1 && data.text.size() <= 8000
+        && isValidLang(data.language)
+        && data.hasImage is bool
+        && isOptionalBoundedString(data, 'imageLabel', 160)
+        && isValidTechnicalTermList(data.technicalTerms)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUsageRecord(data, farmerId) {
+      return data.keys().hasAll([
+          'uid', 'accountType', 'totalLimit', 'used', 'remaining', 'period', 'lastResetAt', 'nextResetAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'accountType', 'totalLimit', 'used', 'remaining', 'period', 'lastResetAt', 'nextResetAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == farmerId && isValidId(data.uid)
+        && data.accountType is string && data.accountType in ['standard', 'extended']
+        && data.totalLimit is int && data.totalLimit >= 1 && data.totalLimit <= 100000
+        && data.used is int && data.used >= 0 && data.used <= data.totalLimit
+        && data.remaining is int && data.remaining >= 0 && data.remaining <= data.totalLimit
+        && data.used + data.remaining == data.totalLimit
+        && data.period is string && data.period in ['daily', 'weekly', 'monthly']
+        && data.lastResetAt is timestamp
+        && data.nextResetAt is timestamp
+        && data.nextResetAt > data.lastResetAt
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUsageEvent(data, farmerId, requestId) {
+      return data.keys().hasAll([
+          'id', 'uid', 'requestType', 'periodStartAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'uid', 'requestType', 'periodStartAt', 'createdAt'
+        ])
+        && data.id is string && data.id == requestId && isValidId(data.id)
+        && data.uid is string && data.uid == request.auth.uid && data.uid == farmerId && isValidId(data.uid)
+        && data.requestType is string && data.requestType in ['text', 'voice', 'image']
+        && data.periodStartAt is timestamp
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /farmers/{farmerId} {
+      allow get: if isValidId(farmerId) && isOwner(farmerId);
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(farmerId)
+        && isOwner(farmerId)
+        && isValidFarmerProfile(incoming(), farmerId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(farmerId)
+        && isOwner(farmerId)
+        && isValidFarmerProfile(incoming(), farmerId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update farmer profile details or language preference
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'preferredLanguage', 'state', 'district', 'village',
+            'mainCrops', 'otherCrops', 'landArea', 'landUnit', 'irrigationMethod',
+            'soilType', 'experience', 'seasonStage', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isVerified() && isValidId(farmerId) && isOwner(farmerId);
+
+      // Conversations subcollection
+      match /conversations/{conversationId} {
+        allow get: if isValidId(farmerId) && isValidId(conversationId) && isOwner(farmerId);
+        allow list: if isOwner(farmerId) && existing().ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isValidId(farmerId)
+          && isValidId(conversationId)
+          && isOwner(farmerId)
+          && isValidConversation(incoming(), farmerId, conversationId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/farmers/$(farmerId));
+
+        allow update: if isVerified()
+          && isValidId(farmerId)
+          && isValidId(conversationId)
+          && isOwner(farmerId)
+          && isValidConversation(incoming(), farmerId, conversationId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Rename conversation title or update activity count/timestamp
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'language', 'messageCount', 'updatedAt'
+            ])
+          )
+          && exists(/databases/$(database)/documents/farmers/$(farmerId));
+
+        allow delete: if isVerified()
+          && isValidId(farmerId)
+          && isValidId(conversationId)
+          && isOwner(farmerId);
+
+        // Messages subcollection
+        match /messages/{messageId} {
+          allow get: if isValidId(farmerId) && isValidId(conversationId) && isValidId(messageId) && isOwner(farmerId);
+          allow list: if isOwner(farmerId) && existing().ownerId == request.auth.uid;
+
+          allow create: if isVerified()
+            && isValidId(farmerId)
+            && isValidId(conversationId)
+            && isValidId(messageId)
+            && isOwner(farmerId)
+            && isValidChatMessage(incoming(), farmerId, messageId)
+            && incoming().createdAt == request.time
+            && exists(/databases/$(database)/documents/farmers/$(farmerId)/conversations/$(conversationId));
+
+          allow update: if false;
+
+          allow delete: if isVerified()
+            && isValidId(farmerId)
+            && isValidId(conversationId)
+            && isValidId(messageId)
+            && isOwner(farmerId);
+        }
+      }
+
+      // Usage tracking subcollection (canonical doc: /usage/current)
+      match /usage/{usageDocId} {
+        allow get: if isValidId(farmerId) && usageDocId == 'current' && isOwner(farmerId);
+        allow list: if false;
+
+        allow create: if isVerified()
+          && isValidId(farmerId)
+          && usageDocId == 'current'
+          && isOwner(farmerId)
+          && isValidUsageRecord(incoming(), farmerId)
+          && incoming().used in [0, 1]
+          && incoming().updatedAt == request.time;
+
+        allow update: if isVerified()
+          && isValidId(farmerId)
+          && usageDocId == 'current'
+          && isOwner(farmerId)
+          && isValidUsageRecord(incoming(), farmerId)
+          && incoming().uid == existing().uid
+          && incoming().accountType == existing().accountType
+          && incoming().totalLimit == existing().totalLimit
+          && incoming().period == existing().period
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Consume exactly one unit during the active window
+            (
+              request.time < existing().nextResetAt
+              && incoming().used == existing().used + 1
+              && incoming().lastResetAt == existing().lastResetAt
+              && incoming().nextResetAt == existing().nextResetAt
+              && incoming().diff(existing()).affectedKeys().hasOnly(['used', 'remaining', 'updatedAt'])
+            )
+            // Action: Roll over cleanly after the previous period expires
+            || (
+              request.time >= existing().nextResetAt
+              && incoming().used in [0, 1]
+              && incoming().lastResetAt > existing().lastResetAt
+              && incoming().nextResetAt > request.time
+              && incoming().diff(existing()).affectedKeys().hasOnly(['used', 'remaining', 'lastResetAt', 'nextResetAt', 'updatedAt'])
+            )
+          );
+
+        allow delete: if false;
+      }
+
+      // Immutable idempotency receipts for completed AI requests
+      match /usageEvents/{requestId} {
+        allow get: if isValidId(farmerId) && isValidId(requestId) && isOwner(farmerId);
+        allow list: if false;
+
+        allow create: if isVerified()
+          && isValidId(farmerId)
+          && isValidId(requestId)
+          && isOwner(farmerId)
+          && isValidUsageEvent(incoming(), farmerId, requestId)
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if false;
+      }
+    }
+  }
+}
